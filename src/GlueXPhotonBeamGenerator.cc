@@ -271,7 +271,14 @@ void GlueXPhotonBeamGenerator::GeneratePrimaryVertex(G4Event* anEvent)
       GenerateBeamPhoton(anEvent, t0);
       int nvertex = anEvent->GetNumberOfPrimaryVertex();
       G4PrimaryVertex *vertex = anEvent->GetPrimaryVertex(nvertex - 1);
-      t0 = vertex->GetT0();
+      // The next photon comes from the same electron, hence the same beam
+      // bucket: pass that bucket time (the vertex time minus the flight time
+      // to the target center, which GenerateBeamPhoton adds again), shifted
+      // by a quarter bucket so that it is never 0, which GenerateBeamPhoton
+      // takes to mean the first photon of the event.
+      double targetCenterZ = GlueXPrimaryGeneratorAction::getTargetCenterZ();
+      t0 = vertex->GetT0() - (vertex->GetZ0() - targetCenterZ) / fBeamVelocity
+           + 0.25 * fBeamBucketPeriod;
       int nprimary = vertex->GetNumberOfParticle();
       G4PrimaryParticle *gamma = vertex->GetPrimary(nprimary - 1);
       Ebeam -= gamma->GetTotalEnergy() / GeV;
