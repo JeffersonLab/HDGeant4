@@ -117,7 +117,11 @@ GlueXSpecialCuts::PostStepDoIt( const G4Track& aTrack,
    aParticleChange.Initialize(aTrack);
    aParticleChange.ProposeEnergy(0.) ;
    aParticleChange.ProposeLocalEnergyDeposit(aTrack.GetKineticEnergy()) ;
-   //aParticleChange.ProposeTrackStatus(fStopAndKill);
+   // A track that has run out of time is finished; one that has run out of
+   // energy is only stopped, so that its at-rest processes still take place.
+   if (fUserLimits &&
+       aTrack.GetGlobalTime() >= fUserLimits->GetUserMaxTime(aTrack))
+      aParticleChange.ProposeTrackStatus(fStopAndKill);
    return &aParticleChange;
 }
 
