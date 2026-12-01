@@ -165,6 +165,8 @@ int GlueXUserOptions::Find(const char *name,
          for (int rep=0; rep < nrep; ++rep, ++narg) {
             value[narg] = args.substr(p + 1, pfin);
          }
+         if (pfin != args.npos)
+            ++pfin;
       }
       else {
          pfin = args.substr(p).find_first_of(" ");
