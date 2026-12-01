@@ -73,6 +73,7 @@ GlueXPrimaryGeneratorAction::GlueXPrimaryGeneratorAction()
    fCobremsGeneration(0),
    fPhotonBeamGenerator(0),
    fPrimaryGenerator(0),
+   fBeamvertex(),
    fBeamvertex_activated(0)
 {
    G4AutoLock barrier(&fMutex);
