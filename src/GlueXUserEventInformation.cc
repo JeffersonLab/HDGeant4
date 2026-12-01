@@ -618,9 +618,10 @@ int GlueXUserEventInformation::AssignBCALincidentID(const G4Track* track)
 const BCALincidentParticle *GlueXUserEventInformation::
                             GetBCALincidentParticle(int incidentID)
 {
-   if (incidentID < 0 || incidentID >= (int)fBCALincidentParticle.size())
+   // ids are 1-based (AssignBCALincidentID returns the size after push_back; 0 means none)
+   if (incidentID < 1 || incidentID > (int)fBCALincidentParticle.size())
       return 0;
-   return &fBCALincidentParticle[incidentID];
+   return &fBCALincidentParticle[incidentID - 1];
 }
 
 void GlueXUserEventInformation::Dlog(std::string msg)
