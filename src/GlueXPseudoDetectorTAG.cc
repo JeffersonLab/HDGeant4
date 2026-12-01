@@ -61,10 +61,9 @@ inline void GlueXPseudoDetectorTAG::setRunNo(int runno)
    G4AutoLock barrier(&fMutex);
    // the channel tables are static and shared by all threads: fill them
    // once per run, not again from every worker while others read them
-   static int tables_runno = 0;
+   static int tables_runno = -1;   // no run number is negative
    if (runno == tables_runno)
       return;
-   tables_runno = runno;
    extern JApplication *japp;
    if (japp == 0) {
       G4cerr << "Error in GlueXPseudoDetectorTAG constructor - "
@@ -116,6 +115,7 @@ inline void GlueXPseudoDetectorTAG::setRunNo(int runno)
    }
    HODO_LIMITS_ERANGE[0] = Emax;
    HODO_LIMITS_ERANGE[1] = Emin;
+   tables_runno = runno;   // marked filled only once they are
 
    G4cout << "TAGGER: all parameters loaded from ccdb" << G4endl;
 }
