@@ -34,6 +34,7 @@ public:
   G4int pdg;           // PDG of the particle
   G4int bar;           // index of the bar
   G4int track;         // index of the MC track 
+  G4int g4track;       // Geant4 track id of the radiator (photon->bar matching)
 };
 
 typedef G4THitsMap<GlueXHitDIRCBar> GlueXHitsMapDIRCBar;

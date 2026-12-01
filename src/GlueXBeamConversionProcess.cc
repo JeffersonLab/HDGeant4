@@ -158,7 +158,8 @@ GlueXBeamConversionProcess::GlueXBeamConversionProcess(const G4String &name,
    std::map<int,std::string> infile;
    std::map<int,double> beampars;
    std::map<int,std::string> genbeampars;
-   if (!user_opts->Find("INFI", infile) &&
+   if (!user_opts->Find("INFILE", infile) &&
+       !user_opts->Find("INFI", infile) &&
        user_opts->Find("GENBEAM", genbeampars))
    {
       if (genbeampars.find(1) != genbeampars.end() &&
@@ -262,8 +263,8 @@ GlueXBeamConversionProcess::GlueXBeamConversionProcess(const G4String &name,
       }
       else if (genbeampars.find(1) != genbeampars.end() &&
               (genbeampars[1] == "BHmuons" ||
-               genbeampars[1] == "BHmuons" ||
-               genbeampars[1] == "BHmuons" ||
+               genbeampars[1] == "BHMUONS" ||
+               genbeampars[1] == "BHMuons" ||
                genbeampars[1] == "bhmuons" ))
       {
          fStopBeamAfterTarget = 1;

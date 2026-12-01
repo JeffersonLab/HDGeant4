@@ -183,7 +183,7 @@ G4bool GlueXSensitiveDetectorBCAL::ProcessHits(G4Step* step,
             newPoint.track_ = trackID;
             newPoint.trackID_ = itrack;
             newPoint.primary_ = (track->GetParentID() == 0);
-            newPoint.t_ns = t/ns;
+            newPoint.t_ns = tin/ns;   // position is xin, the pre-step point
             newPoint.z_cm = xin[2]/cm;
             newPoint.r_cm = xin.perp()/cm;
             newPoint.phi_rad = xin.phi();
@@ -251,7 +251,11 @@ G4bool GlueXSensitiveDetectorBCAL::ProcessHits(G4Step* step,
 
       int merge_hit = 0;
       std::vector<GlueXHitBCALcell::hitinfo_t>::iterator hiter;
+      // truth, upstream and downstream series share cell->hits; each pass
+      // only looks at the entries of its own series (nonzero energy)
       for (hiter = cell->hits.begin(); hiter != cell->hits.end(); ++hiter) {
+         if (hiter->E_GeV == 0)
+            continue;
          if (fabs(hiter->t_ns*ns - t) < TWO_HIT_TIME_RESOL) {
             merge_hit = 1;
             break;
@@ -296,6 +300,8 @@ G4bool GlueXSensitiveDetectorBCAL::ProcessHits(G4Step* step,
       double tup = t + udist / C_EFFECTIVE;
       merge_hit = 0;
       for (hiter = cell->hits.begin(); hiter != cell->hits.end(); ++hiter) {
+         if (hiter->Eup_GeV == 0)
+            continue;
          if (fabs(hiter->tup_ns*ns - tup) < TWO_HIT_TIME_RESOL) {
             merge_hit = 1;
             break;
@@ -333,6 +339,8 @@ G4bool GlueXSensitiveDetectorBCAL::ProcessHits(G4Step* step,
       double tdown = t + ddist / C_EFFECTIVE;
       merge_hit = 0;
       for (hiter = cell->hits.begin(); hiter != cell->hits.end(); ++hiter) {
+         if (hiter->Edown_GeV == 0)
+            continue;
          if (fabs(hiter->tdown_ns*ns - tdown) < TWO_HIT_TIME_RESOL) {
             merge_hit = 1;
             break;
@@ -415,38 +423,43 @@ void GlueXSensitiveDetectorBCAL::EndOfEvent(G4HCofThisEvent*)
    // Collect and output the bcalTruthHits
    for (citer = cells->begin(); citer != cells->end(); ++citer) {
       std::vector<GlueXHitBCALcell::hitinfo_t> &hits = citer->second->hits;
-      // apply a pulse height threshold cut
+      // each entry belongs to one series: truth (E_GeV), upstream (Eup_GeV)
+      // or downstream (Edown_GeV); apply the threshold to each series
+      int ntruth = 0, nup = 0, ndown = 0;
       for (unsigned int ih=0; ih < hits.size(); ++ih) {
-         if (hits[ih].E_GeV <= THRESH_MEV/1e3) {
-            hits.erase(hits.begin() + ih);
-            --ih;
-         }
+         if (hits[ih].E_GeV > THRESH_MEV/1e3)
+            ++ntruth;
+         if (hits[ih].Eup_GeV >= THRESH_MEV/1e3)
+            ++nup;
+         if (hits[ih].Edown_GeV >= THRESH_MEV/1e3)
+            ++ndown;
       }
-      if (hits.size() > 0) {
+      if (ntruth + nup + ndown > 0) {
          hddm_s::BcalCellList cell = barrelEMcal.addBcalCells(1);
          cell(0).setModule(citer->second->module_);
          cell(0).setLayer(citer->second->layer_);
          cell(0).setSector(citer->second->sector_);
-         int hitscount = hits.size();
-         if (hitscount > MAX_HITS) {
-            hitscount = MAX_HITS;
+         if (ntruth > MAX_HITS) {
             G4cerr << "GlueXSensitiveDetectorBCAL::EndOfEvent warning: "
                    << "max hit count " << MAX_HITS << " exceeded, "
-                   << hits.size() - hitscount << " hits discarded."
+                   << ntruth - MAX_HITS << " hits discarded."
                    << G4endl;
          }
-         for (int ih=0; ih < hitscount; ++ih) {
-            hddm_s::BcalTruthHitList thit = cell(0).addBcalTruthHits(1);
-            thit(0).setE(hits[ih].E_GeV);
-            thit(0).setT(hits[ih].t_ns);
-            thit(0).setZLocal(hits[ih].zlocal_cm);
-            thit(0).setIncident_id(hits[ih].incidentId_);
-            if (hits[ih].Eup_GeV >= THRESH_MEV/1e3) {
+         int nt = 0, nu = 0, nd = 0;
+         for (unsigned int ih=0; ih < hits.size(); ++ih) {
+            if (hits[ih].E_GeV > THRESH_MEV/1e3 && nt++ < MAX_HITS) {
+               hddm_s::BcalTruthHitList thit = cell(0).addBcalTruthHits(1);
+               thit(0).setE(hits[ih].E_GeV);
+               thit(0).setT(hits[ih].t_ns);
+               thit(0).setZLocal(hits[ih].zlocal_cm);
+               thit(0).setIncident_id(hits[ih].incidentId_);
+            }
+            if (hits[ih].Eup_GeV >= THRESH_MEV/1e3 && nu++ < MAX_HITS) {
                hddm_s::BcalSiPMUpHitList uhit = cell(0).addBcalSiPMUpHits(1);
                uhit(0).setE(hits[ih].Eup_GeV);
                uhit(0).setT(hits[ih].tup_ns);
             }
-            if (hits[ih].Edown_GeV >= THRESH_MEV/1e3) {
+            if (hits[ih].Edown_GeV >= THRESH_MEV/1e3 && nd++ < MAX_HITS) {
                hddm_s::BcalSiPMDownHitList dhit = cell(0).addBcalSiPMDownHits(1);
                dhit(0).setE(hits[ih].Edown_GeV);
                dhit(0).setT(hits[ih].tdown_ns);

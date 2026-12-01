@@ -177,7 +177,7 @@ G4bool GlueXSensitiveDetectorFCAL::ProcessHits(G4Step* step,
          newPoint.track_ = trackID;
          newPoint.trackID_ = itrack;
          newPoint.primary_ = (track->GetParentID() == 0);
-         newPoint.t_ns = t/ns;
+         newPoint.t_ns = tin/ns;   // position is xin, the pre-step point
          newPoint.x_cm = xin[0]/cm;
          newPoint.y_cm = xin[1]/cm;
          newPoint.z_cm = xin[2]/cm;
@@ -210,7 +210,7 @@ G4bool GlueXSensitiveDetectorFCAL::ProcessHits(G4Step* step,
          double tcorr = t + dist / C_EFFECTIVE;
 
          // Apply effective response corrections, depending on particle type
-         int pmass = track->GetDynamicParticle()->GetMass();
+         double pmass = track->GetDynamicParticle()->GetMass();
          if (pmass < 1 * MeV) { // must be one of e+,e-,gamma
             dEcorr *= SHOWER_ENERGY_SCALE_FACTOR;
          }
