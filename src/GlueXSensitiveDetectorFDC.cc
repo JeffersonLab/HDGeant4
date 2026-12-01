@@ -711,7 +711,7 @@ void GlueXSensitiveDetectorFDC::EndOfEvent(G4HCofThisEvent*)
          splits.erase(splits.begin());
       }
 
-      if (fDrift_clusters) {
+      if (fDrift_clusters && hits.size() > 0) {
          // store waveform data in sampled sequence with 1 ns bins
          int num_samples = (int)FDC_TIME_WINDOW;
          double *samples = new double[num_samples];
@@ -755,9 +755,10 @@ void GlueXSensitiveDetectorFDC::EndOfEvent(G4HCofThisEvent*)
                   // at which the threshold was crossed.
                   double t_array[4];
                   double t_ns, t_err;
+                  int i0 = (i < 1)? 0 : (i > num_samples - 3)? num_samples - 4 : i - 1;
                   for (int k=0; k < 4; k++)
-                     t_array[k] = i - 1 + k;
-                  polint(&samples[i-1], t_array, 4,
+                     t_array[k] = i0 + k;
+                  polint(&samples[i0], t_array, 4,
                          THRESH_ANODE, &t_ns, &t_err);
                   splits.back().t_ns = t_ns;
                   over_threshold = 1; 

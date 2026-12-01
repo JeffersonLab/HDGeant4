@@ -477,7 +477,7 @@ void GlueXSensitiveDetectorCDC::EndOfEvent(G4HCofThisEvent*)
       // If doing driftclusters generate a sampled waveform and 
       // analyze it to rebuild the hits list from scratch.
 
-      if (fDrift_clusters) {
+      if (fDrift_clusters && hits.size() > 0) {
          // store waveform data in sampled sequence with 1 ns bins
          int num_samples = int(CDC_TIME_WINDOW/ns);
          double *samples = new double[num_samples];
