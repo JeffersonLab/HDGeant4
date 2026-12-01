@@ -59,6 +59,12 @@ inline void GlueXPseudoDetectorTAG::setRunNo(int runno)
 {
    fRunNo = runno;
    G4AutoLock barrier(&fMutex);
+   // the channel tables are static and shared by all threads: fill them
+   // once per run, not again from every worker while others read them
+   static int tables_runno = 0;
+   if (runno == tables_runno)
+      return;
+   tables_runno = runno;
    extern JApplication *japp;
    if (japp == 0) {
       G4cerr << "Error in GlueXPseudoDetectorTAG constructor - "
