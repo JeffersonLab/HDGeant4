@@ -262,8 +262,8 @@ GlueXBeamConversionProcess::GlueXBeamConversionProcess(const G4String &name,
       }
       else if (genbeampars.find(1) != genbeampars.end() &&
               (genbeampars[1] == "BHmuons" ||
-               genbeampars[1] == "BHmuons" ||
-               genbeampars[1] == "BHmuons" ||
+               genbeampars[1] == "BHMUONS" ||
+               genbeampars[1] == "BHMuons" ||
                genbeampars[1] == "bhmuons" ))
       {
          fStopBeamAfterTarget = 1;
