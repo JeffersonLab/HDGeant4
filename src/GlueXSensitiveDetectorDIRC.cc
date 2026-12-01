@@ -5,6 +5,7 @@
 // version: november 28, 2016
 
 #include "GlueXSensitiveDetectorDIRC.hh"
+#include <mutex>
 #include "GlueXDetectorConstruction.hh"
 #include "GlueXPrimaryGeneratorAction.hh"
 #include "GlueXUserEventInformation.hh"
@@ -440,8 +441,10 @@ int GlueXSensitiveDetectorDIRC::GetIdent(std::string div,
 
 double GlueXSensitiveDetectorDIRC::GetDetectionEfficiency(double energy)
 {
-   if (fDetEff == 0)
-      InitializeDetEff();
+   // publish the efficiency table to every thread (the unlocked test of
+   // fDetEff raced with its creation under the lock in InitializeDetEff)
+   static std::once_flag detEffOnce;
+   std::call_once(detEffOnce, InitializeDetEff);
    double wavelength = CLHEP::hbarc * CLHEP::twopi / energy;
    return fDetEff->Eval(wavelength / nm);
 }
