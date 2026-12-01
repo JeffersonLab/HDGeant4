@@ -59,7 +59,7 @@ GlueXBremsstrahlungGenerator::GlueXBremsstrahlungGenerator(TFile *rootfile)
    }
 
    G4AutoLock barrier(&fMutex);
-   if (fTree == 0)
+   if (fTree != 0)
       return;
 
 #if defined IMPORTANCE_SAMPLING_HIST_FILE
