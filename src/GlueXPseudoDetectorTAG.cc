@@ -92,6 +92,8 @@ inline void GlueXPseudoDetectorTAG::setRunNo(int runno)
                               + endpoint_energy - endpoint_calib;
       MICRO_CHANNEL_EMAX[i] = micro_parms[i]["xhigh"] * endpoint_calib
                               + endpoint_energy - endpoint_calib;
+      if (MICRO_CHANNEL_EMIN[i] == MICRO_CHANNEL_EMAX[i])
+         continue;   // rows without energies are skipped by the lookup too
       Emin = (MICRO_CHANNEL_EMIN[i] < Emin)? MICRO_CHANNEL_EMIN[i] : Emin;
       Emax = (MICRO_CHANNEL_EMAX[i] > Emax)? MICRO_CHANNEL_EMAX[i] : Emax;
    }
@@ -99,12 +101,16 @@ inline void GlueXPseudoDetectorTAG::setRunNo(int runno)
    MICRO_LIMITS_ERANGE[1] = Emin;
    std::vector<std::map<string, float> > hodo_parms;
    jcalib->Get("PHOTON_BEAM/hodoscope/scaled_energy_range", hodo_parms);
+   Emin = 1e9;
+   Emax = -1e9;
    for (unsigned int i=0; i < hodo_parms.size(); ++i) {
       HODO_CHANNEL_NUMBER[i] = hodo_parms[i]["counter"];
       HODO_CHANNEL_EMIN[i] = hodo_parms[i]["xlow"] * endpoint_calib
                               + endpoint_energy - endpoint_calib;
       HODO_CHANNEL_EMAX[i] = hodo_parms[i]["xhigh"] * endpoint_calib
                               + endpoint_energy - endpoint_calib;
+      if (HODO_CHANNEL_EMIN[i] == HODO_CHANNEL_EMAX[i])
+         continue;   // rows without energies are skipped by the lookup too
       Emin = (HODO_CHANNEL_EMIN[i] < Emin)? HODO_CHANNEL_EMIN[i] : Emin;
       Emax = (HODO_CHANNEL_EMAX[i] > Emax)? HODO_CHANNEL_EMAX[i] : Emax;
    }
@@ -128,11 +134,16 @@ int GlueXPseudoDetectorTAG::addTaggerPhoton(const G4Event *event,
    if (energy < MICRO_LIMITS_ERANGE[0] && energy > MICRO_LIMITS_ERANGE[1]) {
       int i = MICRO_NCHANNELS * (energy - MICRO_LIMITS_ERANGE[0]) /
               (MICRO_LIMITS_ERANGE[1] - MICRO_LIMITS_ERANGE[0]);
-      while (energy < MICRO_CHANNEL_EMIN[i] || MICRO_CHANNEL_EMIN[i] == MICRO_CHANNEL_EMAX[i]) 
+      while (i < MICRO_NCHANNELS &&
+             (energy < MICRO_CHANNEL_EMIN[i] || MICRO_CHANNEL_EMIN[i] == MICRO_CHANNEL_EMAX[i]))
          ++i;
-      while (energy > MICRO_CHANNEL_EMAX[i] || MICRO_CHANNEL_EMAX[i] == MICRO_CHANNEL_EMIN[i]) 
+      if (i == MICRO_NCHANNELS)
          --i;
-      if (energy >= MICRO_CHANNEL_EMIN[i] && energy <= MICRO_CHANNEL_EMAX[i]) {
+      while (i >= 0 &&
+             (energy > MICRO_CHANNEL_EMAX[i] || MICRO_CHANNEL_EMAX[i] == MICRO_CHANNEL_EMIN[i]))
+         --i;
+      if (i >= 0 &&
+          energy >= MICRO_CHANNEL_EMIN[i] && energy <= MICRO_CHANNEL_EMAX[i]) {
          micro_energy = (MICRO_CHANNEL_EMIN[i] + MICRO_CHANNEL_EMAX[i]) / 2;
          micro_channel = MICRO_CHANNEL_NUMBER[i];
       }
@@ -140,11 +151,16 @@ int GlueXPseudoDetectorTAG::addTaggerPhoton(const G4Event *event,
    if (energy < HODO_LIMITS_ERANGE[0] && energy > HODO_LIMITS_ERANGE[1]) {
       int i = HODO_NCHANNELS * (energy - HODO_LIMITS_ERANGE[0]) /
               (HODO_LIMITS_ERANGE[1] - HODO_LIMITS_ERANGE[0]);
-      while (energy < HODO_CHANNEL_EMIN[i] || HODO_CHANNEL_EMIN[i] == HODO_CHANNEL_EMAX[i]) 
+      while (i < HODO_NCHANNELS &&
+             (energy < HODO_CHANNEL_EMIN[i] || HODO_CHANNEL_EMIN[i] == HODO_CHANNEL_EMAX[i]))
          ++i;
-      while (energy > HODO_CHANNEL_EMAX[i] || HODO_CHANNEL_EMAX[i] == HODO_CHANNEL_EMIN[i]) 
+      if (i == HODO_NCHANNELS)
          --i;
-      if (energy >= HODO_CHANNEL_EMIN[i] && energy <= HODO_CHANNEL_EMAX[i]) {
+      while (i >= 0 &&
+             (energy > HODO_CHANNEL_EMAX[i] || HODO_CHANNEL_EMAX[i] == HODO_CHANNEL_EMIN[i]))
+         --i;
+      if (i >= 0 &&
+          energy >= HODO_CHANNEL_EMIN[i] && energy <= HODO_CHANNEL_EMAX[i]) {
          hodo_energy = (HODO_CHANNEL_EMIN[i] + HODO_CHANNEL_EMAX[i]) / 2;
          hodo_channel = HODO_CHANNEL_NUMBER[i];
       }
