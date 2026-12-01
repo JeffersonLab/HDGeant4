@@ -1344,7 +1344,7 @@ void GlueXPrimaryGeneratorAction::configure_beam_vertex()
       return;
    }
    const char *spec = vertex_spec[1].c_str();
-   if (sscanf(spec, "beam_spot(ccdb) * %lf", &fBeamvertex.length)) {
+   if (sscanf(spec, "beam_spot(ccdb) * %lf", &fBeamvertex.length) == 1) {
       int runno = HddmOutput::getRunNo();
       extern JApplication *japp;
       if (japp == 0) {
@@ -1366,7 +1366,7 @@ void GlueXPrimaryGeneratorAction::configure_beam_vertex()
       fBeamvertex.dydz = beam_spot_params.at("dydz");
       fBeamvertex.length *= cm;
    }
-   else if (sscanf(spec, "beam_spot(%*[-+0-9.,]) * %lf", &fBeamvertex.length)) {
+   else if (sscanf(spec, "beam_spot(%*[-+0-9.,]) * %lf", &fBeamvertex.length) == 1) {
       sscanf(spec, "beam_spot(%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf)",
                    &fBeamvertex.x, &fBeamvertex.y, &fBeamvertex.z,
                    &fBeamvertex.var_xx, &fBeamvertex.var_xy,
