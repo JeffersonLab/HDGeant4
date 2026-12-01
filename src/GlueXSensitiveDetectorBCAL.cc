@@ -183,7 +183,7 @@ G4bool GlueXSensitiveDetectorBCAL::ProcessHits(G4Step* step,
             newPoint.track_ = trackID;
             newPoint.trackID_ = itrack;
             newPoint.primary_ = (track->GetParentID() == 0);
-            newPoint.t_ns = t/ns;
+            newPoint.t_ns = tin/ns;   // position is xin, the pre-step point
             newPoint.z_cm = xin[2]/cm;
             newPoint.r_cm = xin.perp()/cm;
             newPoint.phi_rad = xin.phi();
