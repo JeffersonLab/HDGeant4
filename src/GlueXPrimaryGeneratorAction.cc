@@ -894,6 +894,10 @@ void GlueXPrimaryGeneratorAction::GeneratePrimariesParticleGun(G4Event* anEvent)
 void GlueXPrimaryGeneratorAction::GeneratePrimariesHDDM(G4Event* anEvent)
 {
    if (fPrimaryGenerator != 0) {
+      // read the input record first: its <random> seeds must be applied
+      // before the vertex and the trigger time are drawn
+      if (! fPrimaryGenerator->ReadNextEvent(anEvent))
+         return;
       double beamDiameter = GlueXPhotonBeamGenerator::getBeamDiameter();
       double beamVelocity = GlueXPhotonBeamGenerator::getBeamVelocity();
       double x, y, z;
