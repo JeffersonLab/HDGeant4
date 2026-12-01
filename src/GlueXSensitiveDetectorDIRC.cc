@@ -166,6 +166,7 @@ G4bool GlueXSensitiveDetectorDIRC::ProcessHits(G4Step* step,
       barhit.pdg = g3type;
       barhit.bar = ibar; // from HDDS geometry
       barhit.track = itrack; // track id of the charged particle
+      barhit.g4track = track->GetTrackID();
       fHitsBar.push_back(barhit);
     }
     return true;
@@ -271,7 +272,7 @@ G4bool GlueXSensitiveDetectorDIRC::ProcessHits(G4Step* step,
 
       pmthit.key_bar = -999;
       for (unsigned int i=0;i<fHitsBar.size();i++){ // get bar hit from parent track
-        if (fHitsBar[i].track == track->GetParentID()) {
+        if (fHitsBar[i].g4track == track->GetParentID()) {
           pmthit.key_bar = fHitsBar[i].bar;
         }
       }    
