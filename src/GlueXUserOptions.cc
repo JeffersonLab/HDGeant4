@@ -214,7 +214,7 @@ int GlueXUserOptions::Find(const char *name,
       if (pfin != args.npos && pfin > 0 && args[p + pfin] == '=') {
          std::string substr(args.substr(p, pfin));
          narg = atoi(substr.c_str());
-         p = pfin + 1;
+         p += pfin + 1;
          pfin = args.substr(p).find_first_not_of("0123456789");
       }
       int nrep=1;
