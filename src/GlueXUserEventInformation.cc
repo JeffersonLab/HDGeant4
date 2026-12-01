@@ -17,6 +17,7 @@
 #include <exception>
 
 #include <map>
+#include <atomic>
 std::map<G4String, G4String> process_4letter_abbrev = {
     {"CoupledTransportation", "geom"},
     {"ParallelWorld1", "geom"},
@@ -127,15 +128,14 @@ GlueXUserEventInformation::GlueXUserEventInformation(hddm_s::HDDM *hddmevent)
 
 GlueXUserEventInformation::~GlueXUserEventInformation()
 {
-   static bool geometry_record_written = false;
+   static std::atomic<bool> geometry_record_written(false);
    if (fOutputRecord != 0) {
       if (fKeepEvent) {
          hddm_s::PhysicsEventList pev = fOutputRecord->getPhysicsEvents();
          if (fWriteNoHitEvents || pev(0).getHitViews().size() > 0) {
-            if (! geometry_record_written) {
+            if (! geometry_record_written.exchange(true)) {
                hddm_s::GeometryList geom = fOutputRecord->addGeometrys();
                geom(0).setMd5simulation(last_md5_checksum);
-               geometry_record_written = true;
             }
             HddmOutput::WriteOutputHDDM(*fOutputRecord);
          }
