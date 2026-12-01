@@ -920,22 +920,17 @@ void GlueXSensitiveDetectorFDC::EndOfEvent(G4HCofThisEvent*)
         delete [] samples;
       }
       else {
-         double t_ns = -1e9;
-         for (hiter = hits.begin(); hiter != hits.end(); ++hiter) {
-            if (hiter == hits.begin())
-               continue;
+         for (size_t ih = 1; ih < hits.size(); ) {
             // combine separate hits that are too close together in time
-            if (fabs(hiter->t_ns - t_ns) < TWO_HIT_TIME_RESOL || 
-                hiter->q_fC == 0)
+            if (hits[ih].t_ns - hits[ih-1].t_ns < TWO_HIT_TIME_RESOL ||
+                hits[ih].q_fC == 0)
             {
                // Use the time from the earlier hit but add the charge
-               (hiter - 1)->q_fC += hiter->q_fC;
-               hits.erase(hiter);
-               hiter = hits.begin();
+               hits[ih-1].q_fC += hits[ih].q_fC;
+               hits.erase(hits.begin() + ih);
             }
-            else {
-               t_ns = hiter->t_ns;
-            }
+            else
+               ++ih;
          }
       }
 
