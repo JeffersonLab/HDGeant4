@@ -24,8 +24,15 @@ class GlueXPrimaryGenerator: public G4VPrimaryGenerator
 
    virtual void GeneratePrimaryVertex(G4Event *event);
 
+   // Read the next input record and attach its event information, which
+   // applies the record's <random> seeds; call it before drawing anything
+   // random for the event (vertex, trigger time). Returns false at the end
+   // of the input (the event and run are then aborted).
+   bool ReadNextEvent(G4Event *event);
+
  protected:
    hddm_s::istream *fHDDMistream;
+   hddm_s::HDDM *fPendingEvent;
 
  private:
    GlueXPrimaryGenerator(const GlueXPrimaryGenerator &src) = delete;
