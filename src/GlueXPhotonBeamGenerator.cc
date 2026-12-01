@@ -615,12 +615,17 @@ double GlueXPhotonBeamGenerator::GenerateTriggerTime(const G4Event* /* event */)
    // interacting bunch time is parameterized as a Gaussian.
 
    static int last_run_number = 0;
+   static G4Mutex run_number_mutex = G4MUTEX_INITIALIZER;
    int run_number = HddmOutput::getRunNo();
-   if (run_number != last_run_number) {
-      fBeamBucketPeriod = getBeamBucketPeriod(run_number);
-      double refZ = getRFreferencePlaneZ(run_number);
-      GlueXPrimaryGeneratorAction::setRFreferencePlaneZ(refZ);
-      last_run_number = run_number;
+   {
+      // the period and the RF plane are static and shared by all threads
+      G4AutoLock barrier(&run_number_mutex);
+      if (run_number != last_run_number) {
+         fBeamBucketPeriod = getBeamBucketPeriod(run_number);
+         double refZ = getRFreferencePlaneZ(run_number);
+         GlueXPrimaryGeneratorAction::setRFreferencePlaneZ(refZ);
+         last_run_number = run_number;
+      }
    }
    double L1sigmat = GlueXPrimaryGeneratorAction::getL1triggerTimeSigma();
    double t0 = L1sigmat * G4RandGauss::shoot();
