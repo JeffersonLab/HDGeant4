@@ -150,8 +150,15 @@ G4bool GlueXSensitiveDetectorECAL::ProcessHits(G4Step* step,
    GlueXUserTrackInformation *trackinfo = (GlueXUserTrackInformation*)
                                           track->GetUserInformation();
    int itrack = trackinfo->GetGlueXTrackID();
+   // as in FCAL: mark tracks born in the ECAL, leave the incident track's
+   // history at 0 so that downstream detectors still record it
+   if (track->GetCurrentStepNumber() == 1)
+      trackinfo->SetGlueXHistory(2);
+   G4int lastkey = fPointsMap->entries();
+   GlueXHitECALpoint* lastPoint = (*fPointsMap)[lastkey - 1];
    if (trackinfo->GetGlueXHistory() == 0 &&
-       xin.dot(pin) > 0 && Ein/MeV > THRESH_MEV)
+       xin.dot(pin) > 0 && Ein/MeV > THRESH_MEV &&
+       (lastPoint == 0 || lastPoint->track_ != trackID))
    {
       int pdgtype = track->GetDynamicParticle()->GetPDGcode();
       int g3type = GlueXPrimaryGeneratorAction::ConvertPdgToGeant3(pdgtype);
@@ -170,7 +177,6 @@ G4bool GlueXSensitiveDetectorECAL::ProcessHits(G4Step* step,
       newPoint.E_GeV = Ein/GeV;
       G4int key = fPointsMap->entries();
       fPointsMap->add(key, newPoint);
-      trackinfo->SetGlueXHistory(2);
    }
 
    // Post the hit to the hits map, ordered by sector index
