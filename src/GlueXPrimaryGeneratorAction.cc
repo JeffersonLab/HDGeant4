@@ -1407,7 +1407,7 @@ void GlueXPrimaryGeneratorAction::configure_beam_vertex()
    else if (B == 0)
       alpha = (C < 0)? -M_PI/4 : M_PI/4;
    else
-      alpha = atan2(C,B) / 2;
+      alpha = M_PI/2 - atan2(C,B) / 2;   // the major sigma is laid along (sin alpha, cos alpha)
    fBeamvertex.sigma[0] = sqrt(1 / evalue1);
    fBeamvertex.sigma[1] = sqrt(1 / evalue2);
    fBeamvertex.alpha = alpha;
