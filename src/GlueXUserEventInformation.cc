@@ -129,14 +129,14 @@ GlueXUserEventInformation::~GlueXUserEventInformation()
 {
    static bool geometry_record_written = false;
    if (fOutputRecord != 0) {
-      if (! geometry_record_written) {
-         hddm_s::GeometryList geom = fOutputRecord->addGeometrys();
-         geom(0).setMd5simulation(last_md5_checksum);
-         geometry_record_written = true;
-      }
       if (fKeepEvent) {
          hddm_s::PhysicsEventList pev = fOutputRecord->getPhysicsEvents();
          if (fWriteNoHitEvents || pev(0).getHitViews().size() > 0) {
+            if (! geometry_record_written) {
+               hddm_s::GeometryList geom = fOutputRecord->addGeometrys();
+               geom(0).setMd5simulation(last_md5_checksum);
+               geometry_record_written = true;
+            }
             HddmOutput::WriteOutputHDDM(*fOutputRecord);
          }
       }
