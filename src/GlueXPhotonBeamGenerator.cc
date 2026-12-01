@@ -71,6 +71,7 @@ GlueXPhotonBeamGenerator::GlueXPhotonBeamGenerator(CobremsGeneration *gen)
    std::map<int,double> beampars;
    std::map<int,std::string> genbeampars;
    if (!user_opts->Find("INFILE", infile) &&
+       !user_opts->Find("INFI", infile) &&
        user_opts->Find("GENBEAM", genbeampars))
    {
       if (genbeampars.find(1) != genbeampars.end() && 
