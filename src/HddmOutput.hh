@@ -47,6 +47,9 @@ class HddmOutput
 
 inline int HddmOutput::getRunNo()
 {
+   // setRunNo writes fRunNo under the lock (the first event of every worker);
+   // read it under the same lock
+   G4AutoLock barrier(&fMutex);
    return fRunNo;
 }
 
