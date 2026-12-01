@@ -143,8 +143,13 @@ int main(int argc,char** argv)
          }
          hddm_s::istream ifs(fin);
          hddm_s::HDDM record;
-         while (record.getPhysicsEvents().size() == 0) 
-            ifs >> record;
+         while (record.getPhysicsEvents().size() == 0) {
+            if (! (ifs >> record)) {
+               G4cerr << "Input error: no physics events in HDDM input file: "
+                      << infile_opts[1] << G4endl;
+               exit(-1);
+            }
+         }
          HddmOutput::setRunNo(record.getPhysicsEvents()(0).getRunNo());
       }
    }
