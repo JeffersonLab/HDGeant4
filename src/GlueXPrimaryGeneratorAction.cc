@@ -661,7 +661,7 @@ void GlueXPrimaryGeneratorAction::GeneratePrimariesParticleGun(G4Event* anEvent)
       }
    }
    if (fGunParticle.deltaTheta > 0) {
-      if (fGunParticle.plogOption) {
+      if (fGunParticle.tlogOption) {
          double thetamin = thetap - fGunParticle.deltaTheta / 2;
          double thetamax = thetap + fGunParticle.deltaTheta / 2;
          thetamin = (thetamin > 0)? thetamin : 1e-6*degree;
