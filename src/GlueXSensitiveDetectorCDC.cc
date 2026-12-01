@@ -548,6 +548,9 @@ void GlueXSensitiveDetectorCDC::EndOfEvent(G4HCofThisEvent*)
          }
       }
 
+      if (!fDrift_clusters)
+         hits.swap(splits);   // write the merged, time-ordered list
+
       if (hits.size() > 0) {
          hddm_s::CdcStrawList straw = centralDC.addCdcStraws(1);
          straw(0).setRing(siter->second->ring_);
