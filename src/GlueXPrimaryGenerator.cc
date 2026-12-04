@@ -22,21 +22,23 @@
 #include <HDDM/hddm_s.hpp>
 
 GlueXPrimaryGenerator::GlueXPrimaryGenerator(hddm_s::istream *hddm_source)
- : fHDDMistream(hddm_source)
+ : fHDDMistream(hddm_source),
+   fPendingEvent(0)
 {}
 
 GlueXPrimaryGenerator::~GlueXPrimaryGenerator()
 {}
 
-void GlueXPrimaryGenerator::GeneratePrimaryVertex(G4Event *event)
+bool GlueXPrimaryGenerator::ReadNextEvent(G4Event *event)
 {
    hddm_s::HDDM *hddmevent = new hddm_s::HDDM;
    while (hddmevent->getPhysicsEvents().size() == 0) {
       if (! (*fHDDMistream >> *hddmevent)) {
+         delete hddmevent;
          event->SetEventAborted();
          G4cout << "End of file on hddm input, ending the run here." << std::endl;
          G4RunManager::GetRunManager()->AbortRun();
-         return;
+         return false;
       }
    }
 
@@ -45,10 +47,23 @@ void GlueXPrimaryGenerator::GeneratePrimaryVertex(G4Event *event)
    HddmOutput::setRunNo(pe(0).getRunNo());
    pe(0).setRunNo(HddmOutput::getRunNo());
 
-   // Store generated event info so it can be written to output file
+   // Store generated event info so it can be written to output file;
+   // its constructor applies the <random> seeds of the input record
    GlueXUserEventInformation *event_info;
    event_info = new GlueXUserEventInformation(hddmevent);
    event->SetUserInformation(event_info);
+   fPendingEvent = hddmevent;
+   return true;
+}
+
+void GlueXPrimaryGenerator::GeneratePrimaryVertex(G4Event *event)
+{
+   if (fPendingEvent == 0 && ! ReadNextEvent(event))
+      return;
+   hddm_s::HDDM *hddmevent = fPendingEvent;
+   fPendingEvent = 0;
+   GlueXUserEventInformation *event_info;
+   event_info = (GlueXUserEventInformation*)event->GetUserInformation();
 
    // Unpack generated event and prepare initial state for simulation
    int Nprimaries = 0;

@@ -1063,7 +1063,9 @@ int HddsG4Builder::createRegion(DOMElement* el, Refsys& ref)
          }
          G4ChordFinder *cfinder = new G4ChordFinder(fld, 0.01, stepper);
          if (maxArcStep > 0) {
-            double rmin = 0.1 / (0.03 * Bmax * u) * meter;
+            // rmin = p/(0.03 B) m for p = 0.1 GeV/c takes B in kG as a number;
+            // Bmax*u is in Geant4 units, so divide by kilogauss
+            double rmin = 0.1 / (0.03 * Bmax * u / kilogauss) * meter;
             double max_miss = rmin * (1 - cos(maxArcStep / 2));
             cfinder->SetDeltaChord(max_miss);
          }
@@ -1092,7 +1094,9 @@ int HddsG4Builder::createRegion(DOMElement* el, Refsys& ref)
          }
          G4ChordFinder *cfinder = new G4ChordFinder(fld, 0.01, stepper);
          if (maxArcStep > 0) {
-            double rmin = 0.1 / (0.03 * Bmax * u) * meter;
+            // rmin = p/(0.03 B) m for p = 0.1 GeV/c takes B in kG as a number;
+            // Bmax*u is in Geant4 units, so divide by kilogauss
+            double rmin = 0.1 / (0.03 * Bmax * u / kilogauss) * meter;
             double max_miss = rmin * (1 - cos(maxArcStep / 2));
             cfinder->SetDeltaChord(max_miss);
          }
