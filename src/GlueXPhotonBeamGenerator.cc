@@ -64,7 +64,10 @@ int g4random_seeds(CLHEP::HepRandomEngine *eng=0) {
 GlueXPhotonBeamGenerator::GlueXPhotonBeamGenerator(CobremsGeneration *gen)
  : fCobrems(gen),
    fTagger(0),
-   fRadiatorDepth(1)
+   fRadiatorDepth(1),
+   fLastPhotonEnergy(0),
+   fLastPhotonT0(0),
+   fLastPhotonZ0(0)
 {
    fCobrems->setTargetCrystal(RADIATOR_MATERIAL);
    GlueXUserOptions *user_opts = GlueXUserOptions::GetInstance();
@@ -265,24 +268,38 @@ void GlueXPhotonBeamGenerator::GeneratePrimaryVertex(G4Event* anEvent)
       uz.push_back(G4RandFlat::shoot(1.0));
    std::sort(uz.begin(), uz.end());
    double t0(0);
-   double Ebeam(endpoint_GeV);
+   // The beam energy spread belongs to the incident electron: draw it once
+   // here, for the whole chain of photons that electron radiates, and switch
+   // it off in GenerateBeamPhoton until the chain is done. Drawing it again
+   // for every photon, about the energy the electron has left, let a late
+   // photon carry more energy than remained, the electron energy went
+   // negative, and no further photon could ever be accepted (endless loop).
+   double Erms_GeV = fCobrems->getBeamErms();
+   double Ebeam(endpoint_GeV + Erms_GeV * G4RandGauss::shoot());
+   fCobrems->setBeamErms(0);
+   fCobrems->setBeamEnergy(Ebeam);
    for (int igamma=0; igamma < ngammas; ++igamma) {
+      // Every further photon from this electron would be below Emin, and
+      // these are deleted from the event below anyway: end the chain.
+      if (igamma > 0 && Ebeam <= Emin)
+         break;
       fCobrems->setTargetThickness(raddz_m * uz[igamma]);
       fRadiatorDepth = uz[igamma];
       GenerateBeamPhoton(anEvent, t0);
-      int nvertex = anEvent->GetNumberOfPrimaryVertex();
-      G4PrimaryVertex *vertex = anEvent->GetPrimaryVertex(nvertex - 1);
+      // Take the photon just made from GenerateBeamPhoton itself, not from
+      // the last vertex of the event: a photon starting outside
+      // fBeamOuterLimits (or a tag-only background photon) gets no vertex,
+      // and the last vertex then belongs to an earlier photon, whose energy
+      // was subtracted a second time (electron energies down to -14 GeV).
       // The next photon comes from the same electron, hence the same beam
       // bucket: pass that bucket time (the vertex time minus the flight time
       // to the target center, which GenerateBeamPhoton adds again), shifted
       // by a quarter bucket so that it is never 0, which GenerateBeamPhoton
       // takes to mean the first photon of the event.
       double targetCenterZ = GlueXPrimaryGeneratorAction::getTargetCenterZ();
-      t0 = vertex->GetT0() - (vertex->GetZ0() - targetCenterZ) / fBeamVelocity
+      t0 = fLastPhotonT0 - (fLastPhotonZ0 - targetCenterZ) / fBeamVelocity
            + 0.25 * fBeamBucketPeriod;
-      int nprimary = vertex->GetNumberOfParticle();
-      G4PrimaryParticle *gamma = vertex->GetPrimary(nprimary - 1);
-      Ebeam -= gamma->GetTotalEnergy() / GeV;
+      Ebeam -= fLastPhotonEnergy / GeV;
       fCobrems->setBeamEnergy(Ebeam);
    }
    GlueXUserEventInformation *event_info;
@@ -347,6 +364,7 @@ void GlueXPhotonBeamGenerator::GeneratePrimaryVertex(G4Event* anEvent)
       }
    }
    fCobrems->setBeamEnergy(endpoint_GeV);
+   fCobrems->setBeamErms(Erms_GeV);
    fCobrems->setTargetThickness(raddz_m);
    fRadiatorDepth = 1;
 #else
@@ -477,7 +495,20 @@ void GlueXPhotonBeamGenerator::GenerateBeamPhoton(G4Event* anEvent, double t0)
    // For the KLong Facility CPS, the coherent fraction is zero.
    coherent_fraction = 0;
 
+   // Normal generator efficiencies are of order 0.1-0.5, so 1e8 trials
+   // without an accepted photon means the generator state is broken: stop
+   // with an error instead of looping until the job is killed.
+   const long int max_trials = 100000000;
+   long int trials = 0;
    while (true) {
+      if (++trials > max_trials) {
+         G4cerr << "Error in GlueXPhotonBeamGenerator::GenerateBeamPhoton - "
+                << "no photon accepted in " << max_trials << " trials, "
+                << "beam energy " << fCobrems->getBeamEnergy() << " GeV, "
+                << "radiator depth fraction " << fRadiatorDepth
+                << ", cannot continue." << G4endl;
+         exit(-1);
+      }
       double splitrand = G4UniformRand();
       if (splitrand < coherent_fraction) { // try coherent generation
          ++fCoherentPDFx.Ntested;
@@ -665,9 +696,13 @@ void GlueXPhotonBeamGenerator::GenerateBeamPhoton(G4Event* anEvent, double t0)
    double targetCenterZ = GlueXPrimaryGeneratorAction::getTargetCenterZ();
    int bg = 1;
    double tvtx;
+   // GeneratePrimaryVertex needs this photon, whether or not it gets a vertex
+   fLastPhotonEnergy = mom.mag();
+   fLastPhotonZ0 = vtx[2];
    if (t0 == 0) {
       tvtx = (vtx[2] - targetCenterZ) / fBeamVelocity;
       tvtx -= GenerateTriggerTime(anEvent);
+      fLastPhotonT0 = tvtx;
       if (fabs(vtx[0]) < fBeamOuterLimits[0] && fabs(vtx[1]) < fBeamOuterLimits[1]) {
          if (fGenerateNotSimulate == 0) {
             event_info->AddBeamParticle(1, tvtx, vtx, mom, pol);
@@ -678,6 +713,7 @@ void GlueXPhotonBeamGenerator::GenerateBeamPhoton(G4Event* anEvent, double t0)
    else {
       tvtx = fBeamBucketPeriod * floor(t0 / fBeamBucketPeriod + 0.5);
       tvtx += (vtx[2] - targetCenterZ) / fBeamVelocity;
+      fLastPhotonT0 = tvtx;
       if (fBeamBackgroundTagOnly) {
          double ttag = tvtx + (targetCenterZ - vtx[2]) / fBeamVelocity;
          GenerateTaggerHit(anEvent, pabs, ttag, bg);

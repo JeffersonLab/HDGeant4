@@ -54,6 +54,9 @@ class GlueXPhotonBeamGenerator: public G4VPrimaryGenerator
    double fIncoherentPDFtheta02;
    double fIncoherentPDFmeanx;
    double fRadiatorDepth; // depth of vertex / radiator thickness
+   double fLastPhotonEnergy; // last photon made by GenerateBeamPhoton
+   double fLastPhotonT0;     // its vertex time,
+   double fLastPhotonZ0;     // and vertex z, even if the vertex was not added
 
    void prepareImportanceSamplingPDFs();
 
