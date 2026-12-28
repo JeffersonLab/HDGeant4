@@ -25,8 +25,6 @@
 // of the recoil electron, correlation of the photon polarization with
 // emission angle, etc.) simply by histogramming it over a sample.
 
-#include <GlueXBremsstrahlungGenerator.hh>
-
 #include <iostream>
 #include <stdlib.h>
 #include <math.h>
@@ -47,6 +45,8 @@
 
 #include <G4ios.hh>
 
+#include <GlueXBremsstrahlungGenerator.hh>
+
 TTree *GlueXBremsstrahlungGenerator::fTree = 0;
 TFile *GlueXBremsstrahlungGenerator::fTreeFile = 0;
 G4Mutex GlueXBremsstrahlungGenerator::fMutex = G4MUTEX_INITIALIZER;
@@ -59,7 +59,7 @@ GlueXBremsstrahlungGenerator::GlueXBremsstrahlungGenerator(TFile *rootfile)
    }
 
    G4AutoLock barrier(&fMutex);
-   if (fTree == 0)
+   if (fTree != 0)
       return;
 
 #if defined IMPORTANCE_SAMPLING_HIST_FILE

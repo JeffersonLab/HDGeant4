@@ -87,7 +87,7 @@ void GlueXHitBCALcell::Print() const
    for (hiter = hits.begin(); hiter != hits.end(); ++hiter) {
       G4cout << "   E = " << hiter->E_GeV << " GeV" << G4endl
              << "   t = " << hiter->t_ns << " ns" << G4endl
-             << "   zlocal = " << hiter->t_ns << " cm" << G4endl
+             << "   zlocal = " << hiter->zlocal_cm << " cm" << G4endl
              << "   incidentId = " << hiter->incidentId_ << G4endl
              << "   E(upstream end) = " << hiter->Eup_GeV << " GeV" << G4endl
              << "   E(downstream end) = " << hiter->Edown_GeV << " GeV" << G4endl

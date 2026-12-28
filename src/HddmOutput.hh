@@ -32,8 +32,8 @@ class HddmOutput
    static void setEventNo(int eventno);
 
  protected:
-   HddmOutput(HddmOutput &src);
-   HddmOutput& operator=(HddmOutput &src);
+   HddmOutput(HddmOutput &src) = delete;
+   HddmOutput& operator=(HddmOutput &src) = delete;
 
    static int fRunNo;
    static int fEventNo;
@@ -47,6 +47,9 @@ class HddmOutput
 
 inline int HddmOutput::getRunNo()
 {
+   // setRunNo writes fRunNo under the lock (the first event of every worker);
+   // read it under the same lock
+   G4AutoLock barrier(&fMutex);
    return fRunNo;
 }
 

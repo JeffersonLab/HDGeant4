@@ -33,6 +33,9 @@
 #include <G4OpticalSurface.hh>
 #include <G4LogicalSkinSurface.hh>
 #include <G4VisAttributes.hh>
+#include <G4NistManager.hh>
+#include <G4Isotope.hh>
+#include <G4PhysicalConstants.hh>
 
 #include <xercesc/util/PlatformUtils.hpp>
 #include <xercesc/util/XMLString.hpp>
@@ -88,6 +91,55 @@ HddsG4Builder::HddsG4Builder(const HddsG4Builder &src)
 
 HddsG4Builder::~HddsG4Builder() { }
 
+// An HDDS element is defined by Z and its atomic weight A only. Geant4
+// gives an element made from (Z, A) the natural isotope mix of Z, and
+// G4Material(name, Z, A, density) goes further: it uses the NIST natural
+// element for Z and ignores A altogether. That is right for natural
+// elements, but an isotopically pure element such as (Liq)Deuterium is
+// then simulated as natural hydrogen at the deuterium mass density: twice
+// the atom and electron density, and protons as the nuclear targets.
+// This returns a one-isotope element when A departs from the natural
+// atomic weight of Z by more than 1% and lies within 0.02 g/mole of the
+// mass of one isotope of Z. The isotope gets that mass number and the
+// atomic weight A as given in HDDS. It returns 0 (natural element, as
+// before) otherwise, with a warning if A is far from natural but matches
+// no single isotope.
+
+static G4Element *pureIsotopeElement(const G4String &name,
+                                     const G4String &symbol,
+                                     int Z, double A)
+{
+   G4NistManager *nist = G4NistManager::Instance();
+   double Anat = nist->GetAtomicMassAmu(Z);
+   if (fabs(A - Anat) <= 0.01 * Anat)
+      return 0;
+   int N0 = nist->GetNistFirstIsotopeN(Z);
+   int nN = nist->GetNumberOfNistIsotopes(Z);
+   int Nbest = 0;
+   double dbest = 1e30;
+   for (int N = N0; N < N0 + nN; ++N) {
+      double d = fabs(nist->GetAtomicMass(Z, N) / amu_c2 - A);
+      if (d < dbest) {
+         dbest = d;
+         Nbest = N;
+      }
+   }
+   if (dbest > 0.02) {
+      G4cerr << APP_NAME << " warning: element " << name
+             << " Z=" << Z << " A=" << A << " g/mole differs from the"
+             << " natural atomic weight " << Anat << " but matches no"
+             << " single isotope; the natural isotope mix of Z is used."
+             << G4endl;
+      return 0;
+   }
+   G4Isotope *iso = new G4Isotope(name + "_isotope", Z, Nbest, A*g/mole);
+   G4Element *elem = new G4Element(name, symbol, 1);
+   elem->AddIsotope(iso, 1.0);
+   G4cout << APP_NAME << ": element " << name << " Z=" << Z << " A=" << A
+          << " g/mole built as the single isotope N=" << Nbest << G4endl;
+   return elem;
+}
+
 int HddsG4Builder::createMaterial(DOMElement* el)
 {
 #ifdef LINUX_CPUTIME_PROFILING
@@ -105,8 +157,16 @@ int HddsG4Builder::createMaterial(DOMElement* el)
       double A = fSubst.getAtomicWeight();
       double Z = fSubst.getAtomicNumber();
       double dens = fSubst.getDensity();
-      fElements[imate] = new G4Element(matS,symS,Z,A*g/mole);
-      fMaterials[imate] = new G4Material(matS,Z,A*g/mole,dens*g/cm3);
+      G4Element *pure = pureIsotopeElement(matS, symS, G4lrint(Z), A);
+      if (pure) {
+         fElements[imate] = pure;
+         fMaterials[imate] = new G4Material(matS, dens*g/cm3, 1);
+         fMaterials[imate]->AddElement(pure, 1.0);
+      }
+      else {
+         fElements[imate] = new G4Element(matS,symS,Z,A*g/mole);
+         fMaterials[imate] = new G4Material(matS,Z,A*g/mole,dens*g/cm3);
+      }
    }
    else
    {
@@ -738,6 +798,8 @@ HddsG4Builder::addNewLayer(int volume_id, int layer)
                                   placement->first.second);
 #ifdef CHECK_OVERLAPS_MM
       playerN->CheckOverlaps(1000,CHECK_OVERLAPS_MM);
+#else
+      (void)playerN;
 #endif
 #ifdef DEBUG_PLACEMENT 
       G4cout << "volume " << str.str() 
@@ -770,6 +832,7 @@ HddsG4Builder::addNewLayer(int volume_id, int layer)
                                    fLogicalVolumes[newvol],
                                    moms->second,
                                    axis, ndiv, width, offset);
+      (void)divisionN;
       fLogicalVolumes[newvol]->SetVisAttributes(new G4VisAttributes(false));
 #ifdef DEBUG_PLACEMENT 
       G4cout << ndiv << " copies of division " << str.str() 
@@ -1060,7 +1123,9 @@ int HddsG4Builder::createRegion(DOMElement* el, Refsys& ref)
          }
          G4ChordFinder *cfinder = new G4ChordFinder(fld, 0.01, stepper);
          if (maxArcStep > 0) {
-            double rmin = 0.1 / (0.03 * Bmax * u) * meter;
+            // rmin = p/(0.03 B) m for p = 0.1 GeV/c takes B in kG as a number;
+            // Bmax*u is in Geant4 units, so divide by kilogauss
+            double rmin = 0.1 / (0.03 * Bmax * u / kilogauss) * meter;
             double max_miss = rmin * (1 - cos(maxArcStep / 2));
             cfinder->SetDeltaChord(max_miss);
          }
@@ -1089,7 +1154,9 @@ int HddsG4Builder::createRegion(DOMElement* el, Refsys& ref)
          }
          G4ChordFinder *cfinder = new G4ChordFinder(fld, 0.01, stepper);
          if (maxArcStep > 0) {
-            double rmin = 0.1 / (0.03 * Bmax * u) * meter;
+            // rmin = p/(0.03 B) m for p = 0.1 GeV/c takes B in kG as a number;
+            // Bmax*u is in Geant4 units, so divide by kilogauss
+            double rmin = 0.1 / (0.03 * Bmax * u / kilogauss) * meter;
             double max_miss = rmin * (1 - cos(maxArcStep / 2));
             cfinder->SetDeltaChord(max_miss);
          }
@@ -1516,20 +1583,20 @@ void HddsG4Builder::addReflections(int volume_id)
                fCurrentPlacement[childId] = piter;
             }
             fCurrentMother[childId] = mine;
-            std::vector<int>::iterator liter;
-            for (liter = layer.begin(); liter != layer.end(); ++liter) {
-               if (*liter > mine->first.second) {
+            std::vector<int>::iterator literi;
+            for (literi = layer.begin(); literi != layer.end(); ++literi) {
+               if (*literi > mine->first.second) {
 #if DEBUG_REFLECTION
                   G4cout << "HddsG4Builder::addReflections info - "
                          << "reflected volume " << lvol->GetName()
                          << " copy " << cpy.second
                          << " in mother " << mine->second->GetName()
-                         << " onto layer " << *liter
+                         << " onto layer " << *literi
                          << " because child field manager " << mgr
                          << " is different from mother field manager " << fieldmgr
                          << G4endl;
 #endif
-                  addNewLayer(childId, *liter);
+                  addNewLayer(childId, *literi);
                }
             }
          }

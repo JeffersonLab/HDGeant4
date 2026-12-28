@@ -5,6 +5,7 @@
 // version: november 28, 2016
 
 #include "GlueXSensitiveDetectorDIRC.hh"
+#include <mutex>
 #include "GlueXDetectorConstruction.hh"
 #include "GlueXPrimaryGeneratorAction.hh"
 #include "GlueXUserEventInformation.hh"
@@ -107,12 +108,12 @@ GlueXSensitiveDetectorDIRC::~GlueXSensitiveDetectorDIRC()
   --instanceCount;
 }
 
-void GlueXSensitiveDetectorDIRC::Initialize(G4HCofThisEvent* hce)
+void GlueXSensitiveDetectorDIRC::Initialize(G4HCofThisEvent* /* hce */)
 {
 }
 
 G4bool GlueXSensitiveDetectorDIRC::ProcessHits(G4Step* step, 
-                                               G4TouchableHistory* ROhist)
+                                               G4TouchableHistory* /* ROhist */)
 {
   
   const G4ThreeVector &pin = step->GetPreStepPoint()->GetMomentum();
@@ -167,6 +168,7 @@ G4bool GlueXSensitiveDetectorDIRC::ProcessHits(G4Step* step,
       barhit.pdg = g3type;
       barhit.bar = ibar; // from HDDS geometry
       barhit.track = itrack; // track id of the charged particle
+      barhit.g4track = track->GetTrackID();
       fHitsBar.push_back(barhit);
     }
     return true;
@@ -272,7 +274,7 @@ G4bool GlueXSensitiveDetectorDIRC::ProcessHits(G4Step* step,
 
       pmthit.key_bar = -999;
       for (unsigned int i=0;i<fHitsBar.size();i++){ // get bar hit from parent track
-        if (fHitsBar[i].track == track->GetParentID()) {
+        if (fHitsBar[i].g4track == track->GetParentID()) {
           pmthit.key_bar = fHitsBar[i].bar;
         }
       }    
@@ -440,8 +442,10 @@ int GlueXSensitiveDetectorDIRC::GetIdent(std::string div,
 
 double GlueXSensitiveDetectorDIRC::GetDetectionEfficiency(double energy)
 {
-   if (fDetEff == 0)
-      InitializeDetEff();
+   // publish the efficiency table to every thread (the unlocked test of
+   // fDetEff raced with its creation under the lock in InitializeDetEff)
+   static std::once_flag detEffOnce;
+   std::call_once(detEffOnce, InitializeDetEff);
    double wavelength = CLHEP::hbarc * CLHEP::twopi / energy;
    return fDetEff->Eval(wavelength / nm);
 }

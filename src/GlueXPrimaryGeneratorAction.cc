@@ -73,6 +73,7 @@ GlueXPrimaryGeneratorAction::GlueXPrimaryGeneratorAction()
    fCobremsGeneration(0),
    fPhotonBeamGenerator(0),
    fPrimaryGenerator(0),
+   fBeamvertex(),
    fBeamvertex_activated(0)
 {
    G4AutoLock barrier(&fMutex);
@@ -820,7 +821,7 @@ void GlueXPrimaryGeneratorAction::GeneratePrimariesParticleGun(G4Event* anEvent)
       }
    }
    if (fGunParticle.deltaTheta > 0) {
-      if (fGunParticle.plogOption) {
+      if (fGunParticle.tlogOption) {
          double thetamin = thetap - fGunParticle.deltaTheta / 2;
          double thetamax = thetap + fGunParticle.deltaTheta / 2;
          thetamin = (thetamin > 0)? thetamin : 1e-6*degree;
@@ -1087,6 +1088,10 @@ void GlueXPrimaryGeneratorAction::GeneratePrimariesParticleGun(G4Event* anEvent)
 void GlueXPrimaryGeneratorAction::GeneratePrimariesHDDM(G4Event* anEvent)
 {
    if (fPrimaryGenerator != 0) {
+      // read the input record first: its <random> seeds must be applied
+      // before the vertex and the trigger time are drawn
+      if (! fPrimaryGenerator->ReadNextEvent(anEvent))
+         return;
       double beamDiameter = GlueXPhotonBeamGenerator::getBeamDiameter();
       double beamVelocity = GlueXPhotonBeamGenerator::getBeamVelocity();
       double x, y, z;
@@ -1532,7 +1537,7 @@ void GlueXPrimaryGeneratorAction::configure_beam_vertex()
       return;
    }
    const char *spec = vertex_spec[1].c_str();
-   if (sscanf(spec, "beam_spot(ccdb) * %lf", &fBeamvertex.length)) {
+   if (sscanf(spec, "beam_spot(ccdb) * %lf", &fBeamvertex.length) == 1) {
       int runno = HddmOutput::getRunNo();
       extern JApplication *japp;
       if (japp == 0) {
@@ -1554,7 +1559,7 @@ void GlueXPrimaryGeneratorAction::configure_beam_vertex()
       fBeamvertex.dydz = beam_spot_params.at("dydz");
       fBeamvertex.length *= cm;
    }
-   else if (sscanf(spec, "beam_spot(%*[-+0-9.,]) * %lf", &fBeamvertex.length)) {
+   else if (sscanf(spec, "beam_spot(%*[-+0-9.,]) * %lf", &fBeamvertex.length) == 1) {
       sscanf(spec, "beam_spot(%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf)",
                    &fBeamvertex.x, &fBeamvertex.y, &fBeamvertex.z,
                    &fBeamvertex.var_xx, &fBeamvertex.var_xy,
@@ -1596,7 +1601,7 @@ void GlueXPrimaryGeneratorAction::configure_beam_vertex()
    else if (B == 0)
       alpha = (C < 0)? -M_PI/4 : M_PI/4;
    else
-      alpha = atan2(C,B) / 2;
+      alpha = M_PI/2 - atan2(C,B) / 2;   // the major sigma is laid along (sin alpha, cos alpha)
    fBeamvertex.sigma[0] = sqrt(1 / evalue1);
    fBeamvertex.sigma[1] = sqrt(1 / evalue2);
    fBeamvertex.alpha = alpha;
@@ -1616,7 +1621,7 @@ void GlueXPrimaryGeneratorAction::configure_beam_vertex()
 #endif
 }
 
-void GlueXPrimaryGeneratorAction::generate_beam_vertex(double v[3])
+void GlueXPrimaryGeneratorAction::generate_beam_vertex(double* /* v[3] */)
 {
 }
 

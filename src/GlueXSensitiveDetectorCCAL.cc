@@ -68,9 +68,9 @@ GlueXSensitiveDetectorCCAL::GlueXSensitiveDetectorCCAL(const G4String& name)
                 << "cannot continue." << G4endl;
          exit(-1);
       }
-      JCalibration *jcalib = japp->GetService<JCalibrationManager>()->GetJCalibration(runno);
+      /* JCalibration *jcalib = */ japp->GetService<JCalibrationManager>()->GetJCalibration(runno);
       if (japp == 0) {    // dummy
-         jcalib = 0;
+         //jcalib = 0;
          G4cout << "CCAL: ALL parameters loaded from ccdb" << G4endl;
       }
    }
@@ -113,7 +113,7 @@ void GlueXSensitiveDetectorCCAL::Initialize(G4HCofThisEvent* hce)
 }
 
 G4bool GlueXSensitiveDetectorCCAL::ProcessHits(G4Step* step, 
-                                               G4TouchableHistory* ROhist)
+                                               G4TouchableHistory* /* ROhist */)
 {
    double dEsum = step->GetTotalEnergyDeposit();
    if (dEsum == 0)
@@ -166,7 +166,7 @@ G4bool GlueXSensitiveDetectorCCAL::ProcessHits(G4Step* step,
          newPoint.track_ = trackID;
          newPoint.trackID_ = itrack;
          newPoint.primary_ = (track->GetParentID() == 0);
-         newPoint.t_ns = t/ns;
+         newPoint.t_ns = tin/ns;   // position is xin, the pre-step point
          newPoint.x_cm = xin[0]/cm;
          newPoint.y_cm = xin[1]/cm;
          newPoint.z_cm = xin[2]/cm;

@@ -143,8 +143,13 @@ int main(int argc,char** argv)
          }
          hddm_s::istream ifs(fin);
          hddm_s::HDDM record;
-         while (record.getPhysicsEvents().size() == 0) 
-            ifs >> record;
+         while (record.getPhysicsEvents().size() == 0) {
+            if (! (ifs >> record)) {
+               G4cerr << "Input error: no physics events in HDDM input file: "
+                      << infile_opts[1] << G4endl;
+               exit(-1);
+            }
+         }
          HddmOutput::setRunNo(record.getPhysicsEvents()(0).getRunNo());
       }
    }
@@ -186,6 +191,7 @@ int main(int argc,char** argv)
    G4MTRunManager runManager;
    runManager.SetNumberOfThreads(worker_threads);
 #else
+   (void)worker_threads;
    G4RunManager runManager;
 #endif
    runManager.SetVerboseLevel(0);
@@ -395,11 +401,11 @@ void describe(G4SmartVoxelHeader *vox, std::string mother, int level)
           << " (" << vox->GetMinEquivalentSliceNo() << ","
           << vox->GetMaxEquivalentSliceNo() << ")"
           << std::endl;
-   for (int s=0; s < nslices; ++s) {
+   for (int is=0; is < nslices; ++is) {
       for (int l=0; l < level; ++l)
          G4cout << "  ";
-      G4cout << "    " << s << ": ";
-      G4SmartVoxelProxy *prox = vox->GetSlice(s);
+      G4cout << "    " << is << ": ";
+      G4SmartVoxelProxy *prox = vox->GetSlice(is);
       if (prox->IsHeader()) {
          G4cout << "(holds another level of voxels)" << std::endl;
          describe(prox->GetHeader(), mother, level+1);

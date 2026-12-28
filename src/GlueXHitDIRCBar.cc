@@ -21,6 +21,7 @@ GlueXHitDIRCBar::GlueXHitDIRCBar(const GlueXHitDIRCBar &src)
   pdg = src.pdg;
   bar = src.bar;
   track = src.track;
+  g4track = src.g4track;
 }
 
 void GlueXHitDIRCBar::Draw() const
