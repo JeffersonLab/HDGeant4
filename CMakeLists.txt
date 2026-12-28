@@ -129,7 +129,7 @@ if(USE_G4UI)
 endif()
 
 # Conditional Macro for DIRC
-if(EXISTS "${HALLD_RECON_HOME}/src/libraries/DIRC/DDIRCPmtHit.cc")
+if(EXISTS "${HALLD_RECON_HOME}/src/libraries/DIRC/DDIRCPmtHit.h")
     add_definitions(-DDIRCTRUTHEXTRA)
 endif()
 
