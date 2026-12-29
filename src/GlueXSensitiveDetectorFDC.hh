@@ -78,6 +78,8 @@ class GlueXSensitiveDetectorFDC : public G4VSensitiveDetector
    static double STRIP_GAP;
    static double K2;
    static double STRIP_NODES;
+   static int SPLIT_STRIPS_PER_PLANE;
+   static int SPLIT_STRIP_OFFSET;
    static double THRESH_KEV;
    static double THRESH_ANODE;
    static double THRESH_STRIPS;

@@ -73,6 +73,14 @@ double GlueXSensitiveDetectorFDC::U_OF_STRIP_ONE = -47.75*cm; //-(STRIPS_PER_PLA
 double GlueXSensitiveDetectorFDC::CATHODE_ROT_ANGLE = 1.309; // radians (75 degrees)
 double GlueXSensitiveDetectorFDC::STRIP_GAP = 0.1*cm;
 double GlueXSensitiveDetectorFDC::STRIP_NODES = 3;
+// The central SPLIT_STRIPS_PER_PLANE cathode strips of each plane (85-108) are cut
+// in two at the beam line and read out from both ends as separate channels. The
+// half at positive cathode_v (plane 1) or negative cathode_v (plane 3) is written
+// out as strip number + SPLIT_STRIP_OFFSET, so that it remains distinguishable
+// from the other half in the random-trigger merge of mcsmear. This is the half that
+// the translation table labels strip_type="B" (crate 61) in the real data.
+int GlueXSensitiveDetectorFDC::SPLIT_STRIPS_PER_PLANE = 24;
+int GlueXSensitiveDetectorFDC::SPLIT_STRIP_OFFSET = 1000;
 
 // Parameters for calculating the drift time-distance relation
 double GlueXSensitiveDetectorFDC::LORENTZ_NR_PAR1;
@@ -1137,6 +1145,12 @@ void GlueXSensitiveDetectorFDC::add_cathode_hit(
          if (strip > 0 && strip <= STRIPS_PER_PLANE &&
              check_radius > strip_dead_zone_radius[packageNo])
          {
+            // second half of a split strip: strip number + SPLIT_STRIP_OFFSET
+            if (abs(2 * strip - STRIPS_PER_PLANE - 1) < SPLIT_STRIPS_PER_PLANE &&
+                ((plane == 1)? cathode_v > 0 : cathode_v < 0))
+            {
+               strip += SPLIT_STRIP_OFFSET;
+            }
             int key = GlueXHitFDCcathode::GetKey(chamber, plane, strip);
             GlueXHitFDCcathode *cathode = (*fCathodesMap)[key];
             if (cathode == 0) {

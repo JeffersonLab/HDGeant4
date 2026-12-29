@@ -49,7 +49,7 @@ class GlueXHitFDCcathode : public G4VHit
 
    G4int GetKey() const { return GetKey(chamber_, plane_, strip_); }
    static G4int GetKey(G4int chamber, G4int plane, G4int strip) {
-      return (chamber << 20) + (plane << 10) + strip;
+      return (chamber << 20) + (plane << 12) + strip;  // strip < 4096 (split-strip halves: + 1000)
    }
 };
 
