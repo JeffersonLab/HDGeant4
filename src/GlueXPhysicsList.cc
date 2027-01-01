@@ -106,8 +106,15 @@ GlueXPhysicsList::GlueXPhysicsList(const GlueXDetectorConstruction *geometry,
    // Ion Physics
    RegisterPhysics( new G4IonPhysics(verbosity));
 
-   // Neutron tracking cut
-   RegisterPhysics( new G4NeutronTrackingCut(verbosity));
+   // Neutron tracking cut, with the same time limit as TOFMAX
+   // (default 1e-5 s, as for the GlueX time limit in ConstructProcess)
+   double tofmax = 1.0e-5*CLHEP::s;
+   std::map<int,double> tof;
+   if (fOptions->Find("TOFMAX", tof) && tof.find(1) != tof.end())
+      tofmax = tof[1]*CLHEP::s;
+   G4NeutronTrackingCut *ncut = new G4NeutronTrackingCut(verbosity);
+   ncut->SetTimeLimit(tofmax);
+   RegisterPhysics(ncut);
 
    // Optical photons (Cerenkov only)
    int doCerenkov=0;
