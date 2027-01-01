@@ -36,7 +36,9 @@
 #include "G4PairProductionRelModel.hh"
 #endif
 
-#include "G4HadronPhysicsQGSP_FTFP_BERT.hh"
+#include "G4HadronPhysicsQGSP_BERT_HP.hh"
+#include "G4HadronElasticPhysicsHP.hh"
+#include "G4HadronicParameters.hh"
 //#include "G4OpticalProcessIndex.hh"
 
 #include <GlueXBeamConversionProcess.hh>
@@ -90,17 +92,23 @@ GlueXPhysicsList::GlueXPhysicsList(const GlueXDetectorConstruction *geometry,
    // EM Physics
    RegisterPhysics( new G4EmStandardPhysics_option1(verbosity) );
 
-   // Synchroton Radiation & GN Physics
-   RegisterPhysics( new G4EmExtraPhysics(verbosity) );
+   // Synchroton Radiation & GN Physics, with gamma -> mu+ mu- and the
+   // G4GammaNuclearXS gamma-nuclear cross section (KLF beamline physics)
+   G4EmExtraPhysics *extra = new G4EmExtraPhysics(verbosity);
+   extra->GammaToMuMu(true);
+   extra->SetUseGammaNuclearXS(true);
+   RegisterPhysics( extra );
 
    // Decays
    RegisterPhysics( new G4DecayPhysics(verbosity) );
 
-   // Hadron Elastic scattering
-   RegisterPhysics( new G4HadronElasticPhysics(verbosity) );
+   // Hadron Elastic scattering, HP neutrons below 20 MeV (KLF beamline physics)
+   RegisterPhysics( new G4HadronElasticPhysicsHP(verbosity) );
 
-   // Hadron Physics
-   RegisterPhysics( new G4HadronPhysicsQGSP_FTFP_BERT(verbosity));
+   // Hadron Physics: QGSP_FTFP_BERT (= QGSP_BERT with charm and bottom hadrons)
+   // with HP neutrons below 20 MeV (KLF beamline physics)
+   RegisterPhysics( new G4HadronPhysicsQGSP_BERT_HP(verbosity));
+   G4HadronicParameters::Instance()->SetEnableBCParticles(true);
 
    // Stopping Physics
    RegisterPhysics( new G4StoppingPhysics(verbosity) );
